@@ -103,6 +103,8 @@ function home(){
   let tot=0,cor=0;
   for(const k in S.agg){tot+=S.agg[k].r+S.agg[k].w;cor+=S.agg[k].r;}
   const wrongN=Object.keys(S.wrong).length;
+  const poolN=pool().length;
+  const restN=pool().filter(q=>!S.done[q.i]).length;
   const topics=[...new Set(BANK.map(q=>q.k))];
   const tc=['all','single','multi','judge'].map(t=>
     `<button class="chip ${F.type===t?'on':''}" onclick="setType('${t}')">${t==='all'?'全部':TYPES[t]}</button>`).join('');
@@ -122,7 +124,8 @@ function home(){
     <div class="lbl">知识点</div>
     <select onchange="setTopic(this.value)">${opts}</select>
   </div>
-  <button class="big" onclick="start()">开始练习（随机顺序）</button>
+  <button class="big" onclick="start()">开始练习（剩 ${restN} 题没做）</button>
+  <button class="big ghost" onclick="redoAll()">重新练习（含做过的 · ${poolN} 题）</button>
   <button class="big ghost" onclick="startWrong()">错题重做（${wrongN}）</button>
   <button class="big ghost" onclick="stats()">答题统计</button>
   <button class="big ghost" onclick="browse()">背题模式（看题看解析）</button>
@@ -133,18 +136,33 @@ function setType(t){F.type=t;home()}
 function setTopic(t){F.topic=t;home()}
 function pool(){return BANK.filter(q=>(F.type==='all'||q.t===F.type)&&(F.topic==='all'||q.k===F.topic))}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const x=a[i];a[i]=a[j];a[j]=x}return a}
-function start(list){
-  if(!list)list=shuffle(pool().slice());
+function launch(list){
   if(!list.length){alert('这个筛选下没有题目，换个条件试试');return}
   session={list:list,i:0,sel:[],done:false,correct:false,right:0,wrong:0};
   kbFrom=null;
   navPush();
   render();
 }
+function start(){
+  const all=pool();
+  if(!all.length){alert('这个筛选下没有题目，换个条件试试');return}
+  let list=shuffle(all.filter(q=>!S.done[q.i]));
+  if(!list.length){
+    if(!confirm('这 '+all.length+' 道题你全都做过了。\n要把做过的题重新练一遍吗？'))return;
+    list=shuffle(all.slice());
+  }
+  launch(list);
+}
+function redoAll(){
+  const all=pool();
+  if(!all.length){alert('这个筛选下没有题目，换个条件试试');return}
+  if(!confirm('把这一范围的 '+all.length+' 道题（含做过的）重新打乱练一遍？'))return;
+  launch(shuffle(all.slice()));
+}
 function startWrong(){
   const list=shuffle(BANK.filter(q=>S.wrong[q.i]));
   if(!list.length){alert('错题本是空的，先做几题吧');return}
-  start(list);
+  launch(list);
 }
 function resetAll(){
   if(!confirm('确定清空所有答题记录和错题本？'))return;
@@ -258,7 +276,8 @@ function finish(){
   </div>
   <div class="card">${session.wrong?'错的题已经自动进错题本了，趁热再来一遍最有效。':'全对，稳。可以换个知识点继续。'}</div>
   <button class="big" onclick="startWrong()">马上重做错题</button>
-  <button class="big ghost" onclick="start()">再用同样条件来一轮</button>
+  <button class="big ghost" onclick="start()">再来一轮（只出没做过的）</button>
+  <button class="big ghost" onclick="redoAll()">这一范围全部重练</button>
   <button class="back" onclick="home()">返回首页</button>`;
   window.scrollTo({top:0,behavior:'smooth'});
 }
